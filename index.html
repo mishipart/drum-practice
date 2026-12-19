@@ -66,15 +66,15 @@ footer select{width:clamp(155px,17vw,224px);height:44px}
 @media(min-width:901px) and (max-height:800px){#app{min-height:610px;gap:7px;padding-block:8px}article{min-height:92px;padding-block:4px}footer{padding-block:6px}footer>div{gap:3px}}
 @media(min-width:700px) and (orientation:portrait){#app{height:100dvh;grid-template-rows:auto 1.4fr 1fr 1fr auto}#switches{order:4;width:100%;justify-content:center}#app>header{flex-wrap:wrap}}
 button,select{-webkit-tap-highlight-color:transparent}body{-webkit-text-size-adjust:100%}
-</style>
-<div id=app><header><button id=week onclick="course()"></button><strong id=titleText></strong><div id=switches><button onclick="setMode(0)"><svg viewBox="0 0 24 24"><path d="M4 11V8Q4 5 7 5H19L16 2M19 5L16 8M20 13V16Q20 19 17 19H5L8 22M5 19L8 16"/></svg>4마디 반복</button><button onclick="setMode(1)"><svg viewBox="0 0 24 24"><path d="M3 5L12 12L3 19ZM13 5L22 12L13 19Z"/></svg>연속 진행</button><button onclick="setMode(2)"><svg viewBox="0 0 24 24"><path d="M3 6H6Q9 6 12 12T18 18H21L18 15M21 18L18 21M3 18H6L10 14M14 10L18 6H21L18 3M21 6L18 9"/></svg>랜덤</button></div><nav id=nav></nav></header>
+#sound{font-size:.76em;padding:6px 10px;color:var(--lime)}#notice{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#e4f5d9;color:#15201b;padding:14px 20px;border-radius:12px;font-size:16px;width:max-content;max-width:90vw;z-index:4}</style>
+<div id=app><header><button id=week onclick="course()"></button><strong id=titleText></strong><div id=switches><button onclick="setMode(0)"><svg viewBox="0 0 24 24"><path d="M4 11V8Q4 5 7 5H19L16 2M19 5L16 8M20 13V16Q20 19 17 19H5L8 22M5 19L8 16"/></svg>4마디 반복</button><button onclick="setMode(1)"><svg viewBox="0 0 24 24"><path d="M3 5L12 12L3 19ZM13 5L22 12L13 19Z"/></svg>연속 진행</button><button onclick="setMode(2)"><svg viewBox="0 0 24 24"><path d="M3 6H6Q9 6 12 12T18 18H21L18 15M21 18L18 21M3 18H6L10 14M14 10L18 6H21L18 3M21 6L18 9"/></svg>랜덤</button></div><nav id=nav><button id=sound onclick="checkSound()">소리 확인</button></nav></header>
 <article><div class=line><small id=now></small><small id=legend>강 R L　·　약 r l</small><small id=progress></small></div><div class=score id=current></div></article>
 <article id=preview onclick="advance()" tabindex=0 role=button><div class=line><small>다음 연습</small><small id=nextTitle></small></div><div class=score id=future></div></article>
 <div id=surface></div>
 <footer><div><small>자동 템포</small><select id=auto aria-label="자동 템포"><option value=0>끄기</option><option value=4>4마디마다 +5 BPM</option><option value=8>8마디마다 +5 BPM</option><option value=-1>30초마다 +5 BPM</option></select><button onclick="speed(60)">↺ 60 BPM</button></div>
 <div><div id=lights></div><div class=line><button onclick="speed(tempo-1)">−</button><button id=bpm onclick="changeSpeed()"></button><small>BPM</small><button onclick="speed(tempo+1)">＋</button></div><div class=line><button onclick="previous()" aria-label="이전 연습">이전</button><button id=play onclick="toggle()" aria-label="재생과 정지">▶</button><button onclick="tap()">TAP</button></div></div>
 <div><small>박자</small><div class=line><select id=meter aria-label="박자" onchange="resetMeter(+this.value)"><option value=2>2/4</option><option value=3>3/4</option><option value=4 selected>4/4</option></select><select hidden id=mode aria-label="연습 순서"><option>반복</option><option>순차</option><option>랜덤</option></select></div><label><input id=countin type=checkbox checked>카운트인</label></div></footer></div>
-<dialog id=modal><header><strong id=heading></strong><button onclick="modal.close()">닫기 ×</button></header><div id=content></div></dialog>
+<div id=notice hidden role=status></div><dialog id=modal><header><strong id=heading></strong><button onclick="modal.close()">닫기 ×</button></header><div id=content></div></dialog>
 <script>
 const $=id=>document.getElementById(id)
 const lessons=[
@@ -146,7 +146,7 @@ svg+='</g>'}
 out+='<svg viewBox="0 0 400 145">'+svg+'</svg>'}
 return out}
 function draw(){$('legend').textContent=lessons[idx][0]<13?'강 R L　·　약 r l':'R · L 손　 K · F 발';let l=lessons[idx],f=lessons[next];$('week').innerText=l[0]+'주차';$('titleText').innerText=l[1];$('now').innerText=l[2];$('progress').innerText='1 / 4 마디';$('nextTitle').innerText=f[2]+' ›';$('current').innerHTML=notation(l,m);$('future').innerHTML=notation(f,f[7]||4,true);$('surface').innerHTML=l[0]<13?'<div id=drum><button id=pL>L<small>왼손</small></button><button id=pR>R<small>오른손</small></button></div>':[['L','왼손'],['R','오른손'],['F','왼발'],['K','오른발']].map(([h,t],j)=>'<button style="border-color:'+colors[h]+'" id=p'+h+'>'+h+' · '+(l[0]===17?['스네어','하이햇','페달','킥'][j]:t)+'</button>').join('')
-for(let b of $('surface').querySelectorAll('button'))b.onclick=()=>{audio();tone(ctx.currentTime,320,.3);b.classList.add('lit');setTimeout(()=>b.classList.remove('lit'),130)}
+for(let b of $('surface').querySelectorAll('button'))b.onclick=async()=>{if(!await audio())return;tone(ctx.currentTime+.02,320,.3);b.classList.add('lit');setTimeout(()=>b.classList.remove('lit'),130)}
 lights()}
 function lights(){
 $('lights').innerHTML=acc.map((v,i)=>{
@@ -164,7 +164,39 @@ function previous(){pick((idx+lessons.length-1)%lessons.length)}
 function speed(v){tempo=Math.max(30,Math.min(220,Math.round(v)));$('bpm').innerText=tempo}
 function changeSpeed(){let v=Number(prompt('속도 입력 (30~220 BPM)',tempo));if(v>0)speed(v)}
 function tap(){let t=performance.now();if(t-taps.at(-1)>2100)taps=[];taps.push(t);if(taps.length>5)taps.shift();if(taps.length>1)speed(60000*(taps.length-1)/(t-taps[0]))}
-function audio(){ctx??=new (window.AudioContext||window.webkitAudioContext)();ctx.resume()}
+let noticeTimer,starting=false
+function advise(message){
+clearTimeout(noticeTimer);$('notice').hidden=false;$('notice').textContent=message
+noticeTimer=setTimeout(()=>$('notice').hidden=true,5500)
+}
+function blocked(){stop();$('sound').textContent='소리 다시 켜기';advise('오디오가 멈췄어요. 소리 다시 켜기를 눌러 주세요.')}
+async function audio(){
+try{
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+if(!ctx||ctx.state==='closed'){
+ctx=new (window.AudioContext||window.webkitAudioContext)()
+const current=ctx
+current.onstatechange=()=>{if(ctx===current&&running&&current.state!=='running')blocked()}
+}
+const resume=ctx.resume()
+const prime=ctx.createBufferSource()
+prime.buffer=ctx.createBuffer(1,128,ctx.sampleRate)
+prime.connect(ctx.destination);prime.start(0)
+await Promise.race([resume,new Promise((_,reject)=>setTimeout(reject,1800))])
+if(ctx.state!=='running')throw Error()
+$('sound').textContent='소리 확인';$('notice').hidden=true
+return true
+}catch{blocked();return false}
+}
+async function checkSound(){
+stop()
+if(ctx){ctx.onstatechange=null;ctx.close().catch(()=>{});ctx=null}
+if(!await audio())return
+let t=ctx.currentTime+.05
+tone(t,1400,.29);tone(t+.32,650,.24);tone(t+.64,650,.24)
+advise('테스트 음 3회 · 안 들리면 무음 모드, 미디어 음량과 Bluetooth 출력을 확인해 주세요.')
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&(running||starting))stop()})
 function tone(t,f,v){
 const pitch=f===130?165:f===650||f===490||f===320?1280:f===1400?1980:f
 for(const [ratio,amp,decay] of [[1,1,.052],[1.66,.45,.026],[2.47,.19,.014]]){
@@ -175,10 +207,10 @@ g.gain.exponentialRampToValueAtTime(.0001,t+decay)
 o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+decay+.002)
 }}
 function clean(){document.querySelectorAll('.hit,.lit,.active').forEach(e=>e.classList.remove('hit','lit','active'))}
-function stop(){running=false;token++;clearInterval(clock);clean();$('play').classList.remove('playing');$('progress').innerText='1 / 4 마디'}
-function toggle(){if(running)return stop();audio();running=true;$('play').classList.add('playing');time=ctx.currentTime+.07;last=time;pos=$('countin').checked?-m:0;bars=0;clock=setInterval(tick,12);tick()}
+function stop(){starting=false;running=false;token++;clearInterval(clock);clean();$('play').classList.remove('playing');$('progress').innerText='1 / 4 마디'}
+async function toggle(){if(running||starting)return stop();let saved=token;starting=true;if(!await audio()||saved!==token)return;starting=false;running=true;$('play').classList.add('playing');time=ctx.currentTime+.12;last=time;pos=$('countin').checked?-m:0;bars=0;clock=setInterval(tick,12);tick()}
 function tick(){
-if(time>ctx.currentTime+.045)return
+if(time>ctx.currentTime+.085)return
 time=Math.max(time,ctx.currentTime+.005)
 let l=lessons[idx],n=l[4],total=m*n
 if(pos>=0&&+$('auto').value===-1&&time-last>=30){speed(tempo+5);last=time}if(pos>0&&pos%total===0){bars++;let v=+$('auto').value;if(v>0&&bars%v===0||v<0&&time-last>=30){speed(tempo+5);last=time}
