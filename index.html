@@ -77,13 +77,13 @@ button,select{-webkit-tap-highlight-color:transparent}body{-webkit-text-size-adj
 .grid button small{display:block;margin-top:7px;font-weight:550}
 #lights{gap:15px}
 @media(max-width:700px){#volumeBox{font-size:.74em;width:142px}}
-</style>
+#slower,#faster{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;min-width:48px}#slower:active,#faster:active{transform:none;background:var(--lime);color:#14200d}</style>
 <div id=app><header><button id=week onclick="course()"></button><strong id=titleText></strong><div id=switches><button onclick="setMode(0)"><svg viewBox="0 0 24 24"><path d="M4 11V8Q4 5 7 5H19L16 2M19 5L16 8M20 13V16Q20 19 17 19H5L8 22M5 19L8 16"/></svg>4마디 반복</button><button onclick="setMode(1)"><svg viewBox="0 0 24 24"><path d="M3 5L12 12L3 19ZM13 5L22 12L13 19Z"/></svg>연속 진행</button><button onclick="setMode(2)"><svg viewBox="0 0 24 24"><path d="M3 6H6Q9 6 12 12T18 18H21L18 15M21 18L18 21M3 18H6L10 14M14 10L18 6H21L18 3M21 6L18 9"/></svg>랜덤</button></div><nav id=nav><button id=sound onclick="checkSound()">소리 확인</button></nav></header>
 <article><div class=line><small id=now></small><small id=legend>강 R L　·　약 r l</small><small id=progress></small></div><div class=score id=current></div></article>
 <article id=preview onclick="advance()" tabindex=0 role=button><div class=line><small>다음 연습</small><small id=nextTitle></small></div><div class=score id=future></div></article>
 <div id=surface></div>
 <footer><div><small>자동 템포</small><select id=auto aria-label="자동 템포"><option value=0>끄기</option><option value=4>4마디마다 +5 BPM</option><option value=8>8마디마다 +5 BPM</option><option value=-1>30초마다 +5 BPM</option></select><div id=volumeBox><label for=vol>음량</label><input type=range id=vol min=0 max=100 value=80 oninput="document.getElementById('pct').textContent=value+'%'"><output id=pct>80%</output></div></div>
-<div><div id=lights></div><div class=line><button onclick="speed(tempo-1)">−</button><button id=bpm onclick="changeSpeed()"></button><small>BPM</small><button onclick="speed(tempo+1)">＋</button></div><div class=line><button onclick="previous()" aria-label="이전 연습">이전</button><button id=play onclick="toggle()" aria-label="재생과 정지">▶</button><button onclick="tap()">TAP</button></div></div>
+<div><div id=lights></div><div class=line><button id=slower aria-label="템포 감소" title="한 번 −1 · 길게 −10 BPM">−</button><button id=bpm onclick="changeSpeed()"></button><small>BPM</small><button id=faster aria-label="템포 증가" title="한 번 +1 · 길게 +10 BPM">＋</button></div><div class=line><button onclick="previous()" aria-label="이전 연습">이전</button><button id=play onclick="toggle()" aria-label="재생과 정지">▶</button><button onclick="tap()">TAP</button></div></div>
 <div><small>박자</small><div class=line><select id=meter aria-label="박자" onchange="resetMeter(+this.value)"><option value=2>2/4</option><option value=3>3/4</option><option value=4 selected>4/4</option></select><select hidden id=mode aria-label="연습 순서"><option>반복</option><option>순차</option><option>랜덤</option></select></div><label><input id=countin type=checkbox checked>카운트인</label></div></footer></div>
 <div id=notice hidden role=status></div><dialog id=modal><header><strong id=heading></strong><button onclick="modal.close()">닫기 ×</button></header><div id=content></div></dialog>
 <script>
@@ -170,7 +170,7 @@ let nav=Array.from({length:weeks.length},(_,j)=>'<button class="'+(w===j+1?'sel'
 let filters='<p class=sub>연속 진행과 랜덤은 이 주차의 '+rows.length+'개 예제 안에서만 진행돼요.</p>'
 popup('주차별 연습 · '+lessons.length+'개','<div id=courseNav>'+nav+'</div><h3>'+w+'주차 · '+rows[0].l[1]+'</h3>'+filters+'<div class=grid>'+rows.map(({l,i})=>'<button class="'+(idx===i?'sel':'')+'" onclick="pick('+i+')">'+l[2]+'<small>'+(w<15?example(l,Math.max(4,Math.min(8,l[3].length),l[6]?.length||0)):rhythm[l[4]]+'음표')+'</small></button>').join('')+'</div>')
 }
-function settings(){popup('연습 설정','<p>박자 원을 누르면 보통 ● → 강 ∧ → 약 ＞ → 쉼 ○ 순서로 바뀌어요. 강약은 각 박의 첫 음에 적용되고, 쉼은 한 박 전체를 비워요. 악보의 쉼표는 그대로 유지돼요.</p><p>연두색 대문자는 강하게, 흰색 대문자는 보통, 소문자는 약하게 쳐요.</p><label><input type=checkbox '+(show?'checked':'')+' onchange="show=this.checked;draw()"> 스트로크 기호 표시</label><p>F 풀 · D 다운 · T 탭 · U 업<br>강세가 있는 손 연습에서 같은 손의 다음 소리를 기준으로 표시해요.</p><button onclick="guide(1)">네 가지 동작 비교</button>')}
+function settings(){popup('연습 설정','<p>템포 − / ＋를 짧게 누르면 1 BPM, 길게 누르면 10 BPM씩 바뀌어요.</p><p>박자 원을 누르면 보통 ● → 강 ∧ → 약 ＞ → 쉼 ○ 순서로 바뀌어요. 강약은 각 박의 첫 음에 적용되고, 쉼은 한 박 전체를 비워요. 악보의 쉼표는 그대로 유지돼요.</p><p>연두색 대문자는 강하게, 흰색 대문자는 보통, 소문자는 약하게 쳐요.</p><label><input type=checkbox '+(show?'checked':'')+' onchange="show=this.checked;draw()"> 스트로크 기호 표시</label><p>F 풀 · D 다운 · T 탭 · U 업<br>강세가 있는 손 연습에서 같은 손의 다음 소리를 기준으로 표시해요.</p><button onclick="guide(1)">네 가지 동작 비교</button>')}
 function guide(i){
 let [t,a,b,c,d,target]=tips[i];target=lessons.findIndex(x=>x[0]===(original[target][0]>=4?original[target][0]+2:original[target][0])&&x[5]===(i===3?3:original[target][5]));if(target<0)target=0
 popup('테크닉 사전','<div id=choices>'+tips.map((x,j)=>'<button class="'+(i===j?'sel':'')+'" onclick="guide('+j+')">'+x[0]+'</button>').join('')+'</div><h3>'+t+'　'+a+'</h3><div id=motion></div><ol><li>'+b+'</li><li>'+c+'</li></ol><p>💡 '+d+'</p><div class=line><button onclick="modal.close()">연습으로 복귀</button><button class=sel onclick="pick('+target+')">관련 악보 열기 →</button></div>')
@@ -233,6 +233,44 @@ function resetMeter(v){stop();m=v;acc=baseAcc(lessons[idx],m);$('meter').value=m
 function pick(i){$('modal').close();idx=i;sequence();resetMeter(lessons[i][7]||4)}
 function advance(){pick(next)}
 function previous(){pick(relativeLesson(-1))}
+function bindTempoButton(button,step){
+ let pointer=null,timer,held=false
+ function cancel(){
+   clearTimeout(timer)
+   pointer=null
+ }
+ function repeat(){
+   if(pointer===null)return
+   held=true
+   speed(tempo+10*step)
+   if(tempo!==(step>0?220:30))timer=setTimeout(repeat,350)
+ }
+ function inside(e){
+   const r=button.getBoundingClientRect()
+   return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom
+ }
+ button.addEventListener('pointerdown',e=>{
+   if(!e.isPrimary||e.button!==0||pointer!==null)return
+   pointer=e.pointerId
+   held=false
+   button.setPointerCapture(pointer)
+   timer=setTimeout(repeat,500)
+ })
+ button.addEventListener('pointermove',e=>{if(pointer===e.pointerId&&!inside(e))cancel()})
+ button.addEventListener('pointerup',e=>{
+   if(pointer!==e.pointerId)return
+   cancel()
+   if(!held&&inside(e))speed(tempo+step)
+ })
+ for(const type of ['pointercancel','lostpointercapture'])button.addEventListener(type,e=>{if(pointer===e.pointerId)cancel()})
+ button.addEventListener('click',e=>{if(e.detail===0||!window.PointerEvent)speed(tempo+step)})
+ button.addEventListener('contextmenu',e=>e.preventDefault())
+ window.addEventListener('blur',cancel)
+ window.addEventListener('pagehide',cancel)
+ document.addEventListener('visibilitychange',cancel)
+}
+bindTempoButton($('slower'),-1)
+bindTempoButton($('faster'),1)
 function speed(v){tempo=Math.max(30,Math.min(220,Math.round(v)));$('bpm').innerText=tempo}
 function changeSpeed(){let v=Number(prompt('속도 입력 (30~220 BPM)',tempo));if(v>0)speed(v)}
 function tap(){let t=performance.now();if(t-taps.at(-1)>2100)taps=[];taps.push(t);if(taps.length>5)taps.shift();if(taps.length>1)speed(60000*(taps.length-1)/(t-taps[0]))}
