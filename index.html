@@ -266,17 +266,17 @@ let output
 function tone(t,f,v){
 if(!output||output.context!==ctx){
 output=ctx.createWaveShaper()
-output.curve=Float32Array.from({length:4097},(_,i)=>.96*Math.tanh((i/2048-1)*1.65))
+output.curve=Float32Array.from({length:4097},(_,i)=>.98*Math.tanh((i/2048-1)*2.35))
 output.connect(ctx.destination)
 }
-v*=1.75*Number($('vol').value)/100
+v*=1.9*Number($('vol').value)/100
 if(!v)return
 const pitch=f===130?165:f===650||f===490||f===320?1280:f===1400?1980:f
 for(const [ratio,amp,decay] of [[1,1,.079],[1.66,.38,.038],[2.47,.16,.02]]){
 let o=ctx.createOscillator(),g=ctx.createGain()
 o.frequency.value=pitch*ratio
 g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*amp,t+.0012)
-g.gain.exponentialRampToValueAtTime(v*amp*.33,t+decay*.23);g.gain.exponentialRampToValueAtTime(.0001,t+decay)
+g.gain.exponentialRampToValueAtTime(v*amp*.53,t+decay*.43);g.gain.exponentialRampToValueAtTime(.0001,t+decay)
 o.connect(g).connect(output);o.start(t);o.stop(t+decay+.002)
 }}
 function clean(){document.querySelectorAll('.hit,.lit,.active').forEach(e=>e.classList.remove('hit','lit','active'))}
