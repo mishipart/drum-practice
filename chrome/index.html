@@ -90,11 +90,22 @@ button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-v
 #meterInfo{white-space:nowrap}
 @media(max-width:1050px){#lights .groupStart{margin-left:3px}}
 @media(max-width:900px){#lights{flex-wrap:wrap;justify-content:center}}
-</style>
-<div id=app><header><button id=week onclick="course()"></button><strong id=titleText></strong><div id=switches><button onclick="setMode(0)"><svg viewBox="0 0 24 24"><path d="M4 11V8Q4 5 7 5H19L16 2M19 5L16 8M20 13V16Q20 19 17 19H5L8 22M5 19L8 16"/></svg>4마디 반복</button><button onclick="setMode(1)"><svg viewBox="0 0 24 24"><path d="M3 5L12 12L3 19ZM13 5L22 12L13 19Z"/></svg>연속 진행</button><button onclick="setMode(2)"><svg viewBox="0 0 24 24"><path d="M3 6H6Q9 6 12 12T18 18H21L18 15M21 18L18 21M3 18H6L10 14M14 10L18 6H21L18 3M21 6L18 9"/></svg>랜덤</button></div><nav id=nav><button id=sound onclick="checkSound()">소리 확인</button></nav></header>
+
+#app.advanced{grid-template-rows:auto 1.5fr 1fr auto .95fr auto}
+#app.advanced #surface{min-height:73px}
+#app.advanced #drum button{font-size:clamp(21px,3vw,35px)}
+#focusBeat:not([hidden]){display:flex;gap:7px;align-items:center;justify-content:center}
+#focusBeat b{display:grid;place-items:center;font-size:clamp(19px,2vw,31px);height:clamp(35px,5vh,55px);min-width:clamp(29px,4vw,64px);background:#222a26;border-radius:9px}
+#focusBeat .power2{color:var(--lime)}#focusBeat .pulse{background:var(--lime);color:#101211}
+#focusBeat small{margin-right:7px}
+#meter:disabled{opacity:1;color:var(--lime);-webkit-text-fill-color:var(--lime)}
+@media(max-width:900px){#app.advanced{height:auto;grid-template-rows:auto 19vh 16vh auto 14vh auto}}
+@media(max-width:600px){#focusBeat:not([hidden]){gap:3px}#focusBeat small{font-size:11px}}
+#beatLight{pointer-events:none;position:fixed;inset:0;opacity:0;z-index:12;border:solid transparent;background:rgba(177,247,107,.115);box-shadow:inset 0 0 70px #aff85d35}</style>
+<div id=beatLight aria-hidden="true"></div><div id=app><header><button id=week onclick="course()"></button><strong id=titleText></strong><div id=switches><button onclick="setMode(0)"><svg viewBox="0 0 24 24"><path d="M4 11V8Q4 5 7 5H19L16 2M19 5L16 8M20 13V16Q20 19 17 19H5L8 22M5 19L8 16"/></svg>4마디 반복</button><button onclick="setMode(1)"><svg viewBox="0 0 24 24"><path d="M3 5L12 12L3 19ZM13 5L22 12L13 19Z"/></svg>연속 진행</button><button onclick="setMode(2)"><svg viewBox="0 0 24 24"><path d="M3 6H6Q9 6 12 12T18 18H21L18 15M21 18L18 21M3 18H6L10 14M14 10L18 6H21L18 3M21 6L18 9"/></svg>랜덤</button></div><nav id=nav><button id=sound onclick="checkSound()">소리 확인</button></nav></header>
 <article><div class=line><small id=now></small><small id=legend>강 R L　·　약 r l</small><small id=progress></small></div><div class=score id=current></div></article>
 <article id=preview onclick="advance()" tabindex=0 role=button><div class=line><small>다음 연습</small><small id=nextTitle></small></div><div class=score id=future></div></article>
-<div id=surface></div>
+<div id=focusBeat hidden></div><div id=surface></div>
 <footer><div><small>자동 템포</small><select id=auto aria-label="자동 템포"><option value=0>끄기</option><option value=4>4마디마다 +5 BPM</option><option value=8>8마디마다 +5 BPM</option><option value=-1>30초마다 +5 BPM</option></select><div id=volumeBox><label for=vol>음량</label><input type=range id=vol min=0 max=100 value=80 oninput="document.getElementById('pct').textContent=value+'%'"><output id=pct>80%</output></div></div>
 <div><div id=lights></div><div class=line><button id=slower aria-label="템포 감소" title="한 번 −1 · 길게 −10 BPM">−</button><button id=bpm onclick="changeSpeed()"></button><small>BPM</small><button id=faster aria-label="템포 증가" title="한 번 +1 · 길게 +10 BPM">＋</button></div><div class=line><button onclick="previous()" aria-label="이전 연습">이전</button><button id=play onclick="toggle()" aria-label="재생과 정지">▶</button><button onclick="tap()">TAP</button></div></div>
 <div><small id=meterInfo>박자</small><div class=line><select id=meter aria-label="박자" onchange="resetMeter(this.value)"></select><select hidden id=mode aria-label="연습 순서"><option>반복</option><option>순차</option><option>랜덤</option></select></div><label><input id=countin type=checkbox checked>카운트인</label></div></footer></div>
@@ -190,6 +201,74 @@ for(let w of [4,5])for(const set of combo(4,w-2)){
 extra(3,'앞박과 뒷박 교대','R.R..L.L',4,'',3)
 extra(3,'마지막 음에서 다음 첫 음 쉬기','RLR..LRL',4,'',3)
 extra(3,'쉼표 한 칸씩 이동','.LRLR.RLRL.LRLR.',4,'',3)
+// Each group is one metronome pulse. A rest consumes a slot.
+function study(w,title,label,blocks,group,tip=1,left=false){
+ let offset=0,seq='',mask='',events=[],hymn=w>=26
+ for(let [beat,block] of blocks.entries()){
+  let [notes,accents=[],rests=[]]=block
+  let size=typeof notes==='number'?notes:notes.length
+  for(let k=0;k<size;k++){
+   const hand=typeof notes==='number'?'RL'[(offset+Number(left))%2]:notes[k]
+   seq+=rests.includes(k)?'.':hand
+   mask+=accents.length?(accents.includes(k)?'1':'0'):'2'
+   events.push({beat,k,size});offset++
+  }
+ }
+ const meter=hymn?(blocks.length*3)+'/8':'4/4'
+ const lengths=blocks.map(b=>typeof b[0]==='number'?b[0]:b[0].length)
+ lessons.push([w,title,label,seq,Math.max(...lengths),tip,mask,blocks.length,{events,lengths,meter,hymn,group}])
+}
+for(let n=5;n<=8;n++){
+ const w=n+15,title='고급 · '+n+'연음'
+ function run(name,group,fn,left=false){study(w,title,name,Array.from({length:4},(_,i)=>fn(i)),group,group==='강세'?2:group==='쉼표'?3:1,left)}
+ run('매 박 '+n+'연음','기본',()=>[n])
+ run('왼손부터 고르게','기본',()=>[n],true)
+ for(let base of [2,4])for(let b of [1,0,2,3]){
+  run((b+1)+'박만 '+n+'연음 · 나머지 '+base+'분할','박 바꾸기',i=>[i===b?n:base])
+ }
+ for(let i=0;i<n;i++){
+  run((i+1)+'번째 강세','강세',()=>[n,[i]])
+  run((i+1)+'번째 빼기','쉼표',()=>[n,[],[i]])
+  run((i+1)+'번째 강세 뒤 한 음 쉬기','강약과 쉼',()=>[n,[i],[(i+1)%n]])
+ }
+ for(let b=0;b<4;b++){
+  run((b+1)+'박 집중 · 앞뒤 강조','강약과 쉼',i=>i===b?[n,[0,n-1]]:[4])
+  run((b+1)+'박 집중 · 끝 음 쉬기','강약과 쉼',i=>i===b?[n,[0],[n-1]]:[4])
+ }
+ run('한 박씩 강세 이동','강세',i=>[n,[i]])
+ run('홀수 박과 짝수 박 교대','박 바꾸기',i=>[i%2?n:4])
+ run('두 박씩 나눠 치기','박 바꾸기',i=>[i<2?4:n])
+ run('2 → 3 → 4 → '+n+'분할','박 바꾸기',i=>[[2,3,4,n][i]])
+}
+for(let [w,n,patterns] of [[24,4,['RLKK','KKRL','RKKL','LRKK','KKLR','LKKR']],[25,6,['RLRLKK','RLKKRL','KKRLRL','LRLRKK','LRKKLR','KKLRLR','RKKLRL','RLRKKL']]]){
+ for(let p of patterns){
+  let label=p.split('').join(' '),title='손발 필인 · '+(n===4?'16분음표':'6연음')
+  function fill(s,g,fn){study(w,title,label+' · '+s,Array.from({length:4},(_,i)=>fn(i)),g,9)}
+  fill('매 박','기본',()=>[p])
+  fill('2박에 넣기','박 바꾸기',i=>[i===1?p:'RL'])
+  fill('마지막 박에 넣기','박 바꾸기',i=>[i===3?p:'RLRL'])
+  fill('킥 두 번 강조','강세',()=>[p,[p.indexOf('K'),p.lastIndexOf('K')]])
+  fill('두 번째 킥 쉬기','쉼표',()=>[p,[],[p.lastIndexOf('K')]])
+ }
+}
+for(let b of [3,4]){
+ let w=23+b,title='찬송가 리듬 · '+b*3+'/8'
+ function hymn(name,group,fn){study(w,title,name,Array.from({length:b},(_,i)=>fn(i)),group,group==='반주'?11:1)}
+ hymn('세 음씩 고르게','기본',()=>[3])
+ hymn('큰박마다 첫 음 강조','기본',()=>[3,[0]])
+ hymn('첫 큰박을 힘있게','기본',i=>[3,i===0?[0]:[]])
+ hymn('큰박만 치기','기본',()=>[3,[],[1,2]])
+ hymn('길게 짧게 · 가운데 쉬기','쉼표',()=>[3,[0],[1]])
+ hymn('짧게 길게 · 끝 음 쉬기','쉼표',()=>[3,[0],[2]])
+ hymn('첫 음을 쉬고 들어오기','쉼표',()=>[3,[],[0]])
+ hymn('저음과 응답','반주',i=>[i===0?'ARR':'BRR',[0]])
+ hymn('킥과 스네어 교대','반주',i=>[i%2?'BRR':'ARR'])
+ hymn('마지막 큰박 필인','반주',i=>[i===b-1?'RLL':i%2?'BRR':'ARR'])
+ for(let i=0;i<b;i++){
+  hymn((i+1)+'번째 큰박만 풀어 치기','박 바꾸기',j=>[3,[0],i===j?[]:[1,2]])
+  hymn((i+1)+'번째 큰박만 쉬기','쉼표',j=>[3,[0],i===j?[0,1,2]:[]])
+ }
+}
 lessons.sort((a,b)=>a[0]-b[0])
 const weeks=[...new Set(lessons.map(l=>l[0]))]
 const tips=[
@@ -213,13 +292,31 @@ icon('테크닉 사전','M3 20L19 4M5 4L21 20M3 4a2 2 0 1 0 4 0a2 2 0 1 0-4 0M17
 icon('연습 설정','M3 7H8M12 7H21M3 17H14M18 17H21M8 4H12V10H8ZM14 14H18V20H14Z',settings)
 icon('전체 화면','M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15',async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{popup('전체 화면','Safari 공유 메뉴에서 홈 화면에 추가한 뒤 열어 보세요.')}})
 function popup(t,html){stop();cancelAnimationFrame(anim);$('heading').textContent=t;$('content').innerHTML=html;if(!$('modal').open)$('modal').showModal();$('modal').scrollTop=0}
-function course(w=lessons[idx][0]){
+function course(w=lessons[idx][0],filter='전체'){
 let rows=lessons.map((l,i)=>({l,i})).filter(x=>x.l[0]===w)
-let nav=Array.from({length:weeks.length},(_,j)=>'<button class="'+(w===j+1?'sel':'')+'" onclick="course('+(j+1)+')">'+(j+1)+'주차</button>').join('')
+let nav=Array.from({length:weeks.length},(_,j)=>'<button class="'+(w===j+1?'sel':'')+'" onclick="course('+(j+1)+')">'+(j===19?'고급 · ':j===23?'필인 · ':j===25?'찬송가 · ':'')+(j+1)+'주차</button>').join('')
 let filters='<p class=sub>연속 진행과 랜덤은 이 주차의 '+rows.length+'개 예제 안에서만 진행돼요.</p>'
-popup('주차별 연습 · '+lessons.length+'개','<div id=courseNav>'+nav+'</div><h3>'+w+'주차 · '+rows[0].l[1]+'</h3>'+filters+'<div class=grid>'+rows.map(({l,i})=>'<button class="'+(idx===i?'sel':'')+'" onclick="pick('+i+')">'+l[2]+'<small>'+(w<15?example(l,Math.max(4,Math.min(16,l[3].length),l[6]?.length||0)):rhythm[l[4]]+'음표')+'</small></button>').join('')+'</div>')
+if(w>=20){
+ const tags=['전체',...new Set(rows.map(x=>x.l[8].group))]
+ filters='<p class=sub>'+(w>=26?'점4분음표 한 개가 큰박이에요. 하나 둘 셋으로 나눠 세세요.':w>=24?'K는 오른발 킥이에요. 두 번 연속 밟을 때도 간격을 일정하게 맞춰요.':'악보 위의 숫자는 박 번호와 그 박에서 칠 음의 수예요.')+'　연속·랜덤은 주차 전체에서 진행돼요.</p><div id=choices>'+tags.map(g=>'<button class="'+(filter===g?'sel':'')+'" onclick="course('+w+',this.textContent)">'+g+'</button>').join('')+'</div>'
+ if(filter!=='전체')rows=rows.filter(x=>x.l[8].group===filter)
 }
-function settings(){popup('연습 설정','<p>연주 중 아래 악보를 누르면 메트로놈을 유지한 채 다음 박부터 새 연습을 시작해요.</p><p>분모가 4이면 4분음표, 8이면 8분음표 한 개가 BPM 한 칸이에요. 점선은 박자 묶음의 경계예요. 8분음표 기준에서는 4분음표 기초 연습을 8분음표로, 셋잇단은 한 칸에 세 번으로 연습해요.</p><p>템포 − / ＋를 짧게 누르면 1 BPM, 길게 누르면 10 BPM씩 바뀌어요.</p><p>키보드 · Space 재생 및 정지　↑ ↓ 템포 조절　← → 이전 및 다음 연습</p><p>박자 원을 누르면 보통 ● → 강 ∧ → 약 ＞ → 쉼 ○ 순서로 바뀌어요. 강약은 각 박의 첫 음에 적용되고, 쉼은 한 박 전체를 비워요. 악보의 쉼표는 그대로 유지돼요.</p><p>연두색 대문자는 강하게, 흰색 대문자는 보통, 소문자는 약하게 쳐요.</p><label><input type=checkbox '+(show?'checked':'')+' onchange="show=this.checked;draw()"> 스트로크 기호 표시</label><p>F 풀 · D 다운 · T 탭 · U 업<br>강세가 있는 손 연습에서 같은 손의 다음 소리를 기준으로 표시해요.</p><button onclick="guide(1)">네 가지 동작 비교</button>')}
+popup('주차별 연습 · '+lessons.length+'개','<div id=courseNav>'+nav+'</div><h3>'+w+'주차 · '+rows[0].l[1]+'</h3>'+filters+'<div class=grid>'+rows.map(({l,i})=>'<button class="'+(idx===i?'sel':'')+'" onclick="pick('+i+')">'+l[2]+'<small>'+(l[8]?l[8].lengths.join(' · ')+' 분할　'+l[8].group:w<15?example(l,Math.max(4,Math.min(16,l[3].length),l[6]?.length||0)):rhythm[l[4]]+'음표')+'</small></button>').join('')+'</div>')
+}
+let cueStrength=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0:1,cueAnimation
+try{const saved=localStorage.getItem('drumBeatLight');if(['0','1','2'].includes(saved))cueStrength=Number(saved)}catch{}
+function setCue(v){cueStrength=Number(v);try{localStorage.setItem('drumBeatLight',v)}catch{}}
+function beatLight(first){
+ if(!cueStrength)return
+ const overlay=$('beatLight')
+ overlay.style.borderColor=first?'#b6f66acc':'#b6f66a50'
+ overlay.style.borderWidth=first?'7px':'3px'
+ const intensity=(cueStrength===1?.52:1)*(first?1:.74)
+ cueAnimation?.cancel()
+ cueAnimation=overlay.animate?.([{opacity:0},{opacity:intensity,offset:.16},{opacity:0}],{duration:Math.min(265,52000/tempo),easing:'ease-out'})
+}
+function cueMenu(){return '<label>화면 박자 표시　<select aria-label="화면 박자 표시" onchange="setCue(this.value)">'+['끄기','은은하게','선명하게'].map((t,i)=>'<option value="'+i+'" '+(cueStrength===i?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'}
+function settings(){popup('연습 설정',cueMenu()+'<p>20~25주차는 4/4, 26~27주차는 9/8·12/8로 고정돼요. 찬송가 연습은 점4분음표 한 박에 8분음표 세 개를 쳐요. K는 오른발 킥, – 는 쉼이에요.</p><p>연주 중 아래 악보를 누르면 메트로놈을 유지한 채 다음 박부터 새 연습을 시작해요.</p><p>분모가 4이면 4분음표, 8이면 8분음표 한 개가 BPM 한 칸이에요. 점선은 박자 묶음의 경계예요. 8분음표 기준에서는 4분음표 기초 연습을 8분음표로, 셋잇단은 한 칸에 세 번으로 연습해요.</p><p>템포 − / ＋를 짧게 누르면 1 BPM, 길게 누르면 10 BPM씩 바뀌어요.</p><p>키보드 · Space 재생 및 정지　↑ ↓ 템포 조절　← → 이전 및 다음 연습</p><p>박자 원을 누르면 보통 ● → 강 ∧ → 약 ＞ → 쉼 ○ 순서로 바뀌어요. 강약은 각 박의 첫 음에 적용되고, 쉼은 한 박 전체를 비워요. 악보의 쉼표는 그대로 유지돼요.</p><p>연두색 대문자는 강하게, 흰색 대문자는 보통, 소문자는 약하게 쳐요.</p><label><input type=checkbox '+(show?'checked':'')+' onchange="show=this.checked;draw()"> 스트로크 기호 표시</label><p>F 풀 · D 다운 · T 탭 · U 업<br>강세가 있는 손 연습에서 같은 손의 다음 소리를 기준으로 표시해요.</p><button onclick="guide(1)">네 가지 동작 비교</button>')}
 function guide(i){
 let [t,a,b,c,d,target]=tips[i];target=lessons.findIndex(x=>x[0]===(original[target][0]>=4?original[target][0]+2:original[target][0])&&x[5]===(i===3?3:original[target][5]));if(target<0)target=0
 popup('테크닉 사전','<div id=choices>'+tips.map((x,j)=>'<button class="'+(i===j?'sel':'')+'" onclick="guide('+j+')">'+x[0]+'</button>').join('')+'</div><h3>'+t+'　'+a+'</h3><div id=motion></div><ol><li>'+b+'</li><li>'+c+'</li></ol><p>💡 '+d+'</p><div class=line><button onclick="modal.close()">연습으로 복귀</button><button class=sel onclick="pick('+target+')">관련 악보 열기 →</button></div>')
@@ -237,20 +334,25 @@ $('meter').innerHTML=Object.keys(signatures).map(k=>'<option>'+k+'</option>').jo
 let signature='4/4',eighth=false,groups=[4],starts=[0]
 function parts(l){return eighth&&l[4]!==3?Math.max(1,l[4]/2):l[4]}
 function applyMeter(key){
+ const plan=lessons[idx][8];if(plan)key=plan.meter;$('meter').disabled=!!plan
  signature=key;eighth=key.endsWith('/8');groups=signatures[key];m=parseInt(key)
+ if(plan?.hymn){m=plan.lengths.length;groups=[m]}
  starts=groups.map((_,k)=>groups.slice(0,k).reduce((a,b)=>a+b,0))
  $('meter').value=key
- $('meterInfo').textContent=(eighth?'♪':'♩')+' = BPM'+(groups.length>1?'  ·  '+groups.join('+'):'')
+ $('meterInfo').textContent=plan?.hymn?'점4분음표 = BPM · '+m+'큰박':(eighth?'♪':'♩')+' = BPM'+(groups.length>1?'  ·  '+groups.join('+'):'')
  $('lights').dataset.size=m
  $('lights').style.setProperty('--count',m)
 }
 function setMode(i){queued=null;$('mode').selectedIndex=i;[...$('switches').children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));sequence();$('nextTitle').textContent=lessons[next][2]+' ›';$('future').innerHTML=notation(lessons[next],m,true)}
 let edits={},activeBar=0
-function baseAcc(l,beats,bar=0){return Array.from({length:beats},(_,j)=>l[6]?+l[6][(bar*beats+j)*parts(l)%l[6].length]+1:3)}
+function baseAcc(l,beats,bar=0){
+ if(l[8])return l[8].events.flatMap((e,i)=>e.k?[]:[Number(l[6][i])+1])
+ return Array.from({length:beats},(_,j)=>l[6]?+l[6][(bar*beats+j)*parts(l)%l[6].length]+1:3)}
 function weight(l,i,preview=false){
- let n=parts(l),j=Math.floor(i/n)%m,v=preview?undefined:edits[j]
+ let {beat:j,k}=eventAt(l,i),v=preview?undefined:edits[j]
  if(v===0)return 0
- if(i%n===0&&v!==undefined)return v
+ if(!k&&v!==undefined)return v
+ if(l[8])return Number(l[6][i%l[6].length])+1
  return l[6]?(data(l,i)[1]?2:1):3
 }
 function showBar(bar){
@@ -265,7 +367,62 @@ function adjustBeat(j){
 }
 function data(l,i){let p=l[3],h=p[i%p.length],s=l[6];return [h,s&&s[i%s.length]==='1']}
 function stroke(l,i,preview=false){let [h]=data(l,i),a=weight(l,i,preview)===2;if(!l[6]||!show)return '';for(let j=1;j<=32;j++){let [g,b]=data(l,i+j);b=weight(l,i+j,preview)===2;if(h===g&&weight(l,i+j,preview))return a?(b?'F':'D'):(b?'U':'T')}}
+function eventAt(l,i){
+ const a=l[8]?.events
+ if(a)return a[i%a.length]
+ let size=parts(l)
+ return {beat:Math.floor(i/size)%m,k:i%size,size}
+}
+function barSize(l){return l[8]?.events.length||m*parts(l)}
+function scoreAdvanced(l,preview){
+ const plan=l[8],len=plan.events.length,width=400/m
+ let html=''
+ for(let bar=0;bar<4;bar++){
+  let s=''
+  plan.events.forEach(({beat,k,size},q)=>{
+   const i=bar*len+q,unit=width/size,x=beat*width+(k+.5)*unit
+   let h=data(l,i)[0],power=weight(l,i,preview),rest=h==='.'||!power
+   if(!k){
+    s+='<path d="M'+(beat*width)+' 26v102" stroke="#455047"/><text x="'+(beat*width+width/2)+'" y="21" fill="#dae4df" font-size="17" text-anchor="middle">'+(beat+1)+' · '+size+'</text>'
+    s+='<path d="M'+(beat*width+3)+' 74h'+(width-6)+'" stroke="#73847b" stroke-width="1.6"/>'
+   }
+   let c=rest?'#909d99':power===2?'#b6f66a':'#eef5ef'
+   s+='<g transform="translate('+x+' 0)" text-anchor="middle" fill="'+c+'"><rect x="'+(-unit/2)+'" y="26" width="'+unit+'" height="106" fill="transparent" rx="3"/>'
+   if(rest)s+='<path d="M-3 74h6" stroke="#97a29f" stroke-width="3"/>'
+   else{
+    let r=Math.min(unit*.29,7)
+    if(power===2)s+='<text y="41" font-size="14">&gt;</text>'
+    s+='<ellipse cy="74" rx="'+r+'" ry="'+r*.82+'"/><path d="M'+(r-1)+' 74V46" stroke="'+c+'" stroke-width="1.8"/>'
+    let flags=plan.hymn||size<=3?1:size===8?3:2
+    for(let t=0;t<flags;t++)s+='<path d="M'+(r-1)+' '+(47+5*t)+'h'+(k<size-1?unit:0)+'" stroke="'+c+'" stroke-width="3"/>'
+   }
+   let hand=rest?'–':limbs[h]
+   if(power===1)hand=hand.toLowerCase()
+   s+='<text y="104" font-size="'+Math.min(23,unit*1.19/hand.length)+'">'+hand+'</text>'
+   if(show&&!rest&&plan.group==='강세'&&l[0]<=23)s+='<text y="119" font-size="12" fill="#b6f66a">'+stroke(l,i,preview)+'</text>'
+   s+='</g>'
+  })
+  html+='<svg viewBox="0 0 400 120">'+s+'</svg>'
+ }
+ return html
+}
+function focusBeat(l,p){
+ const box=$('focusBeat')
+ if(!l[8]){box.hidden=true;return}
+ box.hidden=false
+ let {k,size,beat}=eventAt(l,p),first=p-k
+ if(k===0||box.dataset.pos!==String(first)){
+  box.dataset.pos=first
+  box.innerHTML='<small>'+(beat+1)+(l[8].hymn?' 큰박':'박')+' · '+size+'분할</small>'+Array.from({length:size},(_,i)=>{
+   let h=data(l,first+i)[0],v=weight(l,first+i)
+   let text=h==='.'||!v?'–':limbs[h]
+   return '<b class="power'+v+'">'+(v===1?text.toLowerCase():text)+'</b>'
+  }).join('')
+ }
+ for(let i=1;i<=size;i++)box.children[i].classList.toggle('pulse',i===k+1)
+}
 function notation(l,beats,preview=false){
+if(l[8])return scoreAdvanced(l,preview)
 let n=parts(l),unit=400/(beats*n),out='',flags=eighth?(n===1?1:2):(n===1?0:n===4?2:1)
 for(let bar=0;bar<4;bar++){
 let svg='<path d="M0 76H400" stroke="#aab5c7" stroke-width="2"/>'
@@ -284,7 +441,7 @@ if(n===3&&j%3===1)svg+='<text y="32" font-size="17">3</text>'
 svg+='</g>'}
 out+='<svg viewBox="0 0 400 145">'+svg+'</svg>'}
 return out}
-function draw(){$('legend').textContent=lessons[idx][0]<15?'● 보통　∧ 강　＞ 약　○ 쉼':'R · L 손　 K · F 발';let l=lessons[idx],f=lessons[next];$('week').innerText=l[0]+'주차';$('titleText').innerText=l[1];$('now').innerText=(weekIndices().indexOf(idx)+1)+' / '+weekIndices().length+'　'+l[2];$('progress').innerText='1 / 4 마디';$('nextTitle').innerText=f[2]+' ›';$('current').innerHTML=notation(l,m);$('future').innerHTML=notation(f,m,true);$('surface').innerHTML=l[0]<15?'<div id=drum><button id=pL>L<small>왼손</small></button><button id=pR>R<small>오른손</small></button></div>':[['L','왼손'],['R','오른손'],['F','왼발'],['K','오른발']].map(([h,t],j)=>'<button style="border-color:'+colors[h]+'" id=p'+h+'>'+h+' · '+(l[0]===19?['스네어','하이햇','페달','킥'][j]:t)+'</button>').join('')
+function draw(){const activeLesson=lessons[idx];$('app').classList.toggle('advanced',!!activeLesson[8]);focusBeat(activeLesson,0);$('legend').textContent=activeLesson[8]?(activeLesson[0]<24?'박 번호 · 분할 수　– 쉼':'R 오른손　L 왼손　K 킥　– 쉼'):lessons[idx][0]<15?'● 보통　∧ 강　＞ 약　○ 쉼':'R · L 손　 K · F 발';let l=lessons[idx],f=lessons[next];$('week').innerText=l[0]+'주차';$('titleText').innerText=l[1];$('now').innerText=(weekIndices().indexOf(idx)+1)+' / '+weekIndices().length+'　'+l[2];$('progress').innerText='1 / 4 마디';$('nextTitle').innerText=f[2]+' ›';$('current').innerHTML=notation(l,m);$('future').innerHTML=notation(f,m,true);$('surface').innerHTML=(l[0]<15||l[0]>=20&&l[0]<=23)?'<div id=drum><button id=pL>L<small>왼손</small></button><button id=pR>R<small>오른손</small></button></div>':[['L','왼손'],['R','오른손'],['F','왼발'],['K','오른발']].filter(([h])=>!l[8]||h!=='F').map(([h,t],j)=>'<button style="border-color:'+colors[h]+'" id=p'+h+'>'+h+' · '+(l[0]===19?['스네어','하이햇','페달','킥'][j]:t)+'</button>').join('')
 for(let b of $('surface').querySelectorAll('button'))b.onclick=async()=>{if(!await audio())return;tone(ctx.currentTime+.02,320,.3);b.classList.add('lit');setTimeout(()=>b.classList.remove('lit'),130)}
 lights()}
 function lights(){
@@ -410,20 +567,20 @@ g.gain.exponentialRampToValueAtTime(v*amp*.53,t+decay*.43);g.gain.exponentialRam
 o.connect(g).connect(output);o.start(t);o.stop(t+decay+.002)
 }}
 function clean(){document.querySelectorAll('.hit,.lit,.active').forEach(e=>e.classList.remove('hit','lit','active'))}
-function stop(){if(queued!==null){queued=null;$('nextTitle').textContent=lessons[next][2]+' ›';$('future').innerHTML=notation(lessons[next],m,true)}starting=false;running=false;token++;clearInterval(clock);clean();$('play').classList.remove('playing');$('progress').innerText='1 / 4 마디'}
+function stop(){cueAnimation?.cancel();if(lessons[idx][8])focusBeat(lessons[idx],0);if(queued!==null){queued=null;$('nextTitle').textContent=lessons[next][2]+' ›';$('future').innerHTML=notation(lessons[next],m,true)}starting=false;running=false;token++;clearInterval(clock);clean();$('play').classList.remove('playing');$('progress').innerText='1 / 4 마디'}
 async function toggle(){if(running||starting)return stop();let saved=token;starting=true;if(!await audio()||saved!==token)return;starting=false;running=true;$('play').classList.add('playing');time=ctx.currentTime+.12;last=time;pos=$('countin').checked?-m:0;bars=0;clock=setInterval(tick,12);tick()}
 function tick(){
-if(time>ctx.currentTime+.085)return
+if(time>ctx.currentTime+Math.min(.085,50/tempo/parts(lessons[idx])))return
 time=Math.max(time,ctx.currentTime+.005)
-let l=lessons[idx],n=parts(l),total=m*n
+let l=lessons[idx],total=barSize(l)
 if(pos>=0&&+$('auto').value===-1&&time-last>=30){speed(tempo+5);last=time}if(pos>0&&pos%total===0){bars++;let v=+$('auto').value;if(v>0&&bars%v===0||v<0&&time-last>=30){speed(tempo+5);last=time}
 }
-if(pos>=0&&pos%n===0&&(queued!==null||pos===4*total)){pos=0;if(queued!==null||$('mode').selectedIndex){idx=queued??next;queued=null;token++;edits={};activeBar=0;sequence();l=lessons[idx];n=parts(l);total=m*n;acc=baseAcc(lessons[idx],m);draw()}}
-let p=pos++,j=p<0?p+m:Math.floor(p/n)%m,id=token,[h,a]=p<0?['.',0]:data(l,p)
+if(pos>=0&&eventAt(l,pos).k===0&&(queued!==null||pos===4*total)){pos=0;if(queued!==null||$('mode').selectedIndex){idx=queued??next;queued=null;token++;edits={};activeBar=0;sequence();l=lessons[idx];total=barSize(l);acc=baseAcc(lessons[idx],m);draw()}}
+let p=pos++,ev=p<0?null:eventAt(l,p),n=ev?.size||1,j=p<0?p+m:ev.beat,id=token,[h,a]=p<0?['.',0]:data(l,p)
 if(p<0)tone(time,starts.includes(j)?1400:1120,starts.includes(j)?.25:.14)
 else if(edits[j]!==0){let level=weight(l,p);for(let z of limbs[h])tone(time,{R:650,L:490,K:130,F:2000}[z],(level===2?.32:level===3?.225:.052)/Math.sqrt(limbs[h].length))}
-setTimeout(()=>{if(id!==token)return;if(p>=0&&p%total===0)showBar(Math.floor(p/total));clean();$('lights').children[j].classList.add('active');$('progress').innerText=p<0?'준비 '+(-p):(1+Math.floor(p/total))+' / 4 마디'
-if(p>=0){$('current').querySelectorAll('g')[p].classList.add('hit');if(acc[j])for(let z of limbs[h])$('p'+z).classList.add('lit')}},Math.max(0,(time-ctx.currentTime)*1000))
+setTimeout(()=>{if(id!==token)return;if(p<0||ev.k===0)beatLight(j===0);if(p>=0&&p%total===0)showBar(Math.floor(p/total));clean();$('lights').children[j].classList.add('active');$('progress').innerText=p<0?'준비 '+(-p):(1+Math.floor(p/total))+' / 4 마디'
+if(p>=0){if(l[8])focusBeat(l,p);$('current').querySelectorAll('g')[p].classList.add('hit');if(acc[j])for(let z of limbs[h])$('p'+z).classList.add('lit')}},Math.max(0,(time-ctx.currentTime)*1000))
 time+=60/tempo/(p<0?1:n)}
 $('preview').onkeydown=e=>{if(e.key==='Enter')advance()}
 
