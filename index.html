@@ -111,6 +111,12 @@ button,select{-webkit-tap-highlight-color:transparent}body{-webkit-text-size-adj
 .drills small{font-size:.88em;line-height:1.5;letter-spacing:.04em;word-break:keep-all}
 #surface>button{padding:12px;white-space:nowrap;font-size:clamp(13px,1.6vw,22px)}
 @media(max-width:720px){#surface{flex-wrap:wrap}#surface>button{width:45%;padding:6px}#series button{font-size:14px}dialog{padding:14px}}
+#lights button.count{background:#242d29;color:#fff;border-color:#58655f;font-size:14px;font-weight:800}
+#lights button.count:first-child{border-color:var(--lime);color:var(--lime);font-size:19px}
+#lights button.count.active{background:#fff;color:#101319}
+#lights button.count:first-child.active{background:var(--lime);transform:scale(1.12)}
+#lights button.count.v0{border-style:dashed}
+#lights button.count span{top:-5px;right:-4px;width:14px;height:14px;transform:none;border:0;border-radius:50%;background:#101319;color:var(--lime);font:700 12px/14px system-ui}
 </style>
 <div id=beatLight aria-hidden="true"></div><div id=app><header><button id=week onclick="course()"></button><strong id=titleText></strong><div id=switches><button onclick="setMode(0)"><svg viewBox="0 0 24 24"><path d="M4 11V8Q4 5 7 5H19L16 2M19 5L16 8M20 13V16Q20 19 17 19H5L8 22M5 19L8 16"/></svg>4마디 반복</button><button onclick="setMode(1)"><svg viewBox="0 0 24 24"><path d="M3 5L12 12L3 19ZM13 5L22 12L13 19Z"/></svg>연속 진행</button><button onclick="setMode(2)"><svg viewBox="0 0 24 24"><path d="M3 6H6Q9 6 12 12T18 18H21L18 15M21 18L18 21M3 18H6L10 14M14 10L18 6H21L18 3M21 6L18 9"/></svg>랜덤</button></div><nav id=nav><button id=sound onclick="checkSound()">소리 확인</button></nav></header>
 <article><div class=line><small id=now></small><small id=legend>강 R L　·　약 r l</small><small id=progress></small></div><div class=score id=current></div></article>
@@ -147,16 +153,12 @@ function drill(w,name,seq,mask=''){
 lessons.push([w,themes[w],name,seq,w===2?2:4,mask?2:3,mask,4])
 }
 for(let w of [2,3]){
-if(w===2)drill(w,'첫 음 강세 · 강약','RL','10')
-else{
- drill(w,'첫 음 강세 · 강약약약','RLRL','1000')
- drill(w,'오른손 강 · 강약강약','RL','10')
-}
+drill(w,'오른손 강','RL','10')
 drill(w,'왼손 강','RL','01')
 drill(w,'오른손 빼기','.L')
 drill(w,'왼손 빼기','R.')
 }
-for(let i=1;i<4;i++)drill(3,(i+1)+'번째 강세','RLRL',maskOf(4,[i]))
+for(let i=0;i<4;i++)drill(3,(i+1)+'번째 강세','RLRL',maskOf(4,[i]))
 for(let i=0;i<4;i++)drill(3,(i+1)+'번째 빼기','RLRL'.slice(0,i)+'.'+'RLRL'.slice(i+1))
 for(let count of [2,3])for(let list of combo(4,count)){
 drill(count+2,list.map(x=>x+1).join('·')+'번째 강세','RLRL',maskOf(4,list))
@@ -473,7 +475,7 @@ function course(w=lessons[idx][0],filter='전체'){
  const top=categories.map(([name,list],i)=>'<button class="'+(i===cat?'sel':'')+'" onclick="categoryHome('+i+')">'+name+'<small>'+lessons.filter(l=>list.includes(l[0])).length+'</small></button>').join('')
  const nav=categories[cat][1].map(n=>'<button class="'+(n===w?'sel':'')+'" onclick="course('+n+')">'+n+'주차 · '+titleFor(n)+'</button>').join('')
  const filters=tags.length<=2?'':tags.map(g=>'<button class="'+(filter===g?'sel':'')+'" onclick="course('+w+',this.textContent)">'+g+'</button>').join('')
- let tip=w===2||w===3?'연두색 1은 마디 시작이에요. '+(w===2?'1 &amp;':'1 e &amp; a')+'로 세고, &gt; 표시만 강하게 친 뒤 힘을 빼세요. – 는 쉬어요.':w>=31?total[0].help:w===16?'K는 오른발 킥, F는 왼발 하이햇이에요. K+F는 두 페달을 동시에 밟아요.':w===26||w===27?'세 음씩 묶어 큰박을 세세요.':w>=24&&w<=25?'손 두 번 뒤 킥과 하이햇을 연결해요.':isHands(w)?'강한 음은 연두색 대문자, 약한 음은 소문자로 읽어요.':'왼발로 하이햇을 닫을 때는 F 표시를 따라가요.'
+ let tip=w>=31?total[0].help:w===16?'K는 오른발 킥, F는 왼발 하이햇이에요. K+F는 두 페달을 동시에 밟아요.':w===26||w===27?'세 음씩 묶어 큰박을 세세요.':w>=24&&w<=25?'손 두 번 뒤 킥과 하이햇을 연결해요.':isHands(w)?'강한 음은 연두색 대문자, 약한 음은 소문자로 읽어요.':'왼발로 하이햇을 닫을 때는 F 표시를 따라가요.'
  const cards=rows.map(({l,i},k)=>{
  let desc=l.endingInfo?'4마디 끝 · '+[...l.endingInfo.fill].map(c=>limbs[c].split('').join('+')||'–').join(' '):l[0]===16&&l.tag&&l[4]===4?[...l[3]].map(c=>limbs[c]==='KF'?'K+F':c).join(' '):l[8]?l[8].lengths.join(' · ')+' 분할':footScore(l)?pedalSummary(l):example(l,Math.min(16,Math.max(4,l[3].length,l[6]?.length||0)))
  return '<button data-group="'+filter+'" class="'+(idx===i?'sel':'')+'" onclick="openLesson('+i+',this.dataset.group)"><span>'+String(k+1).padStart(2,'0')+'</span> '+l[2]+'<small>'+desc+'</small></button>'
@@ -628,14 +630,14 @@ function focusBeat(l,p){
  }
  for(let i=1;i<=size;i++)box.children[i].classList.toggle('pulse',i===k+1)
 }
-const subdivisionDrill=l=>l[0]===2||l[0]===3
-function countMark(l,j,n,unit){
- const practice=subdivisionDrill(l),k=j%n
- const label=k?(practice?(n===4?['','e','&amp;','a'][k]:'&amp;'):''):1+j/n
- const first=practice&&j===0
- const color=first?'#101319':k?'#adb9cb':starts.includes(j/n)&&groups.length>1?'#b6f66a':'#fff'
- const badge=first?'<circle cy="13" r="'+Math.min(12,unit*.48)+'" fill="#b6f66a"/>':''
- return badge+'<text y="21" font-size="'+(practice?Math.min(k?17:20,unit*.95):20)+'" fill="'+color+'">'+label+'</text>'
+const countWords=['원','투','스리','포']
+function countMark(l,j,n,beats){
+ if(beats===4&&(l[0]===2||l[0]===3)){
+  if(j%n)return ''
+  const badge=j?'':'<circle cy="13" r="12" fill="#bef949"/>'
+  return badge+'<text y="20" font-size="19" fill="'+(j?'#fff':'#101319')+'">'+countWords[j/n]+'</text>'
+ }
+ return '<text y="21" font-size="20" fill="'+(starts.includes(j/n)&&groups.length>1?'#b6f66a':'#fff')+'">'+(j%n?'':1+Math.floor(j/n))+'</text>'
 }
 function notation(l,beats,preview=false){if(footScore(l))return footChart(l,beats,preview);
 if(l[8])return scoreAdvanced(l,preview)
@@ -645,7 +647,7 @@ let svg='<path d="M0 76H400" stroke="#aab5c7" stroke-width="2"/>'
 for(let start of starts.slice(1))svg+='<path d="M'+(start*n*unit)+' 7v121" stroke="#647466" stroke-dasharray="3 5"/>'
 for(let j=0;j<beats*n;j++){
 let i=bar*beats*n+j,[h,a]=data(l,i),x=(j+.5)*unit,r=Math.min(10,unit*.31),hands=limbs[h]
-svg+='<g transform="translate('+x+' 0)" text-anchor="middle" fill="#fff"><rect fill="transparent" x="'+(-unit/2)+'" width="'+unit+'" height="145" rx="7"/>'+countMark(l,j,n,unit)
+svg+='<g transform="translate('+x+' 0)" text-anchor="middle" fill="#fff"><rect fill="transparent" x="'+(-unit/2)+'" width="'+unit+'" height="145" rx="7"/>'+countMark(l,j,n,beats)
 let power=weight(l,i,preview);if(power===2&&hands)svg+='<text y="39" fill="#bef949" font-size="20">&gt;</text>'
 if(!hands||!power)svg+=flags===0?'<path d="M-6 48L6 62L-4 76L6 86Q-13 79 -4 99" fill="none" stroke="white" stroke-width="5"/>':'<path d="M7 60L-4 96M7 60Q3 68 -6 64" fill="none" stroke="white" stroke-width="3"/><circle cx="-6" cy="63" r="4"/>'+(flags===2?'<circle cx="-9" cy="74" r="4"/><path d="M3 72L-9 76" stroke="white" stroke-width="3"/>':'')
 else{
@@ -663,8 +665,10 @@ lights()}
 function lights(){
 $('lights').innerHTML=acc.map((v,i)=>{
 let label=(i+1)+'박 '+['쉼','약','강','보통'][v]
-let glyph='<span aria-hidden="true"></span>'
-return '<button class="v'+v+(i&&starts.includes(i)?' groupStart':'')+'" aria-label="'+label+'" title="'+label+'" onclick="adjustBeat('+i+')">'+glyph+'</button>'
+const word=m===4?countWords[i]:''
+let glyph=word?word+'<span aria-hidden="true">'+['○','›','∧','●'][v]+'</span>':'<span aria-hidden="true"></span>'
+if(word)label=word+' · '+label
+return '<button class="v'+v+(word?' count':'')+(i&&starts.includes(i)?' groupStart':'')+'" aria-label="'+label+'" title="'+label+'" onclick="adjustBeat('+i+')">'+glyph+'</button>'
 }).join('')}
 
 function weekIndices(){
@@ -807,9 +811,7 @@ if(pos>=0&&+$('auto').value===-1&&time-last>=30){speed(tempo+5);last=time}if(pos
 if(pos>=0&&eventAt(l,pos).k===0&&(queued!==null||pos===4*total)){pos=0;if(queued!==null||$('mode').selectedIndex){idx=queued??next;queued=null;token++;edits={};activeBar=0;sequence();l=lessons[idx];total=barSize(l);acc=baseAcc(lessons[idx],m);draw()}}
 let p=pos++,ev=p<0?null:eventAt(l,p),n=ev?.size||1,j=p<0?p+m:ev.beat,id=token,[h,a]=p<0?['.',0]:data(l,p)
 if(p<0)tone(time,starts.includes(j)?1400:1120,starts.includes(j)?.25:.14)
-else if(edits[j]!==0){let level=weight(l,p)
- const downbeat=subdivisionDrill(l)&&p%total===0&&level===2
- for(let z of limbs[h])tone(time,downbeat?1400:{R:650,L:isHands(l[0])?490:860,K:130,F:2000}[z],(level===2?.32:level===3?.225:.052)/Math.sqrt(limbs[h].length))}
+else if(edits[j]!==0){let level=weight(l,p);for(let z of limbs[h])tone(time,{R:650,L:isHands(l[0])?490:860,K:130,F:2000}[z],(level===2?.32:level===3?.225:.052)/Math.sqrt(limbs[h].length))}
 setTimeout(()=>{if(id!==token)return;if(p<0||ev.k===0)beatLight(j===0);if(p>=0&&p%total===0)showBar(Math.floor(p/total));clean();$('lights').children[j].classList.add('active');$('progress').innerText=p<0?'준비 '+(-p):(1+Math.floor(p/total))+' / 4 마디'
 if(p>=0){if(l[8])focusBeat(l,p);$('current').querySelectorAll('g')[p].classList.add('hit');if(acc[j])for(let z of limbs[h])$('p'+z).classList.add('lit')}},Math.max(0,(time-ctx.currentTime)*1000))
 time+=60/tempo/(p<0?1:n)}
