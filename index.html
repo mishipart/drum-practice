@@ -111,6 +111,12 @@ button,select{-webkit-tap-highlight-color:transparent}body{-webkit-text-size-adj
 .drills small{font-size:.88em;line-height:1.5;letter-spacing:.04em;word-break:keep-all}
 #surface>button{padding:12px;white-space:nowrap;font-size:clamp(13px,1.6vw,22px)}
 @media(max-width:720px){#surface{flex-wrap:wrap}#surface>button{width:45%;padding:6px}#series button{font-size:14px}dialog{padding:14px}}
+#lights button.count{background:#242d29;color:#fff;border-color:#58655f;font-size:14px;font-weight:800}
+#lights button.count:first-child{border-color:var(--lime);color:var(--lime);font-size:19px}
+#lights button.count.active{background:#fff;color:#101319}
+#lights button.count:first-child.active{background:var(--lime);transform:scale(1.12)}
+#lights button.count.v0{border-style:dashed}
+#lights button.count span{top:-5px;right:-4px;width:14px;height:14px;transform:none;border:0;border-radius:50%;background:#101319;color:var(--lime);font:700 12px/14px system-ui}
 </style>
 <div id=beatLight aria-hidden="true"></div><div id=app><header><button id=week onclick="course()"></button><strong id=titleText></strong><div id=switches><button onclick="setMode(0)"><svg viewBox="0 0 24 24"><path d="M4 11V8Q4 5 7 5H19L16 2M19 5L16 8M20 13V16Q20 19 17 19H5L8 22M5 19L8 16"/></svg>4마디 반복</button><button onclick="setMode(1)"><svg viewBox="0 0 24 24"><path d="M3 5L12 12L3 19ZM13 5L22 12L13 19Z"/></svg>연속 진행</button><button onclick="setMode(2)"><svg viewBox="0 0 24 24"><path d="M3 6H6Q9 6 12 12T18 18H21L18 15M21 18L18 21M3 18H6L10 14M14 10L18 6H21L18 3M21 6L18 9"/></svg>랜덤</button></div><nav id=nav><button id=sound onclick="checkSound()">소리 확인</button></nav></header>
 <article><div class=line><small id=now></small><small id=legend>강 R L　·　약 r l</small><small id=progress></small></div><div class=score id=current></div></article>
@@ -624,6 +630,15 @@ function focusBeat(l,p){
  }
  for(let i=1;i<=size;i++)box.children[i].classList.toggle('pulse',i===k+1)
 }
+const countWords=['원','투','스리','포']
+function countMark(l,j,n,beats){
+ if(beats===4&&(l[0]===2||l[0]===3)){
+  if(j%n)return ''
+  const badge=j?'':'<circle cy="13" r="12" fill="#bef949"/>'
+  return badge+'<text y="20" font-size="19" fill="'+(j?'#fff':'#101319')+'">'+countWords[j/n]+'</text>'
+ }
+ return '<text y="21" font-size="20" fill="'+(starts.includes(j/n)&&groups.length>1?'#b6f66a':'#fff')+'">'+(j%n?'':1+Math.floor(j/n))+'</text>'
+}
 function notation(l,beats,preview=false){if(footScore(l))return footChart(l,beats,preview);
 if(l[8])return scoreAdvanced(l,preview)
 let n=parts(l),unit=400/(beats*n),out='',flags=eighth?(n===1?1:2):(n===1?0:n===4?2:1)
@@ -632,7 +647,7 @@ let svg='<path d="M0 76H400" stroke="#aab5c7" stroke-width="2"/>'
 for(let start of starts.slice(1))svg+='<path d="M'+(start*n*unit)+' 7v121" stroke="#647466" stroke-dasharray="3 5"/>'
 for(let j=0;j<beats*n;j++){
 let i=bar*beats*n+j,[h,a]=data(l,i),x=(j+.5)*unit,r=Math.min(10,unit*.31),hands=limbs[h]
-svg+='<g transform="translate('+x+' 0)" text-anchor="middle" fill="#fff"><rect fill="transparent" x="'+(-unit/2)+'" width="'+unit+'" height="145" rx="7"/><text y="21" font-size="20" fill="'+(starts.includes(j/n)&&groups.length>1?'#b6f66a':'#fff')+'">'+(j%n?'':1+Math.floor(j/n))+'</text>'
+svg+='<g transform="translate('+x+' 0)" text-anchor="middle" fill="#fff"><rect fill="transparent" x="'+(-unit/2)+'" width="'+unit+'" height="145" rx="7"/>'+countMark(l,j,n,beats)
 let power=weight(l,i,preview);if(power===2&&hands)svg+='<text y="39" fill="#bef949" font-size="20">&gt;</text>'
 if(!hands||!power)svg+=flags===0?'<path d="M-6 48L6 62L-4 76L6 86Q-13 79 -4 99" fill="none" stroke="white" stroke-width="5"/>':'<path d="M7 60L-4 96M7 60Q3 68 -6 64" fill="none" stroke="white" stroke-width="3"/><circle cx="-6" cy="63" r="4"/>'+(flags===2?'<circle cx="-9" cy="74" r="4"/><path d="M3 72L-9 76" stroke="white" stroke-width="3"/>':'')
 else{
@@ -650,8 +665,10 @@ lights()}
 function lights(){
 $('lights').innerHTML=acc.map((v,i)=>{
 let label=(i+1)+'박 '+['쉼','약','강','보통'][v]
-let glyph='<span aria-hidden="true"></span>'
-return '<button class="v'+v+(i&&starts.includes(i)?' groupStart':'')+'" aria-label="'+label+'" title="'+label+'" onclick="adjustBeat('+i+')">'+glyph+'</button>'
+const word=m===4?countWords[i]:''
+let glyph=word?word+'<span aria-hidden="true">'+['○','›','∧','●'][v]+'</span>':'<span aria-hidden="true"></span>'
+if(word)label=word+' · '+label
+return '<button class="v'+v+(word?' count':'')+(i&&starts.includes(i)?' groupStart':'')+'" aria-label="'+label+'" title="'+label+'" onclick="adjustBeat('+i+')">'+glyph+'</button>'
 }).join('')}
 
 function weekIndices(){
